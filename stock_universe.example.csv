@@ -1,0 +1,6 @@
+symbol,name,market,security_type,is_managed,is_halted,market_cap,latest_quarter_revenue,capital_impairment_years,consecutive_losses
+005930,삼성전자,kospi,common,false,false,400000000000000,70000000000000,0,0
+000660,SK하이닉스,kospi,common,false,false,180000000000000,17000000000000,0,0
+035420,NAVER,kospi,common,false,false,30000000000000,2500000000000,0,0
+035720,카카오,kospi,common,false,false,20000000000000,2000000000000,0,0
+005380,현대차,kospi,common,false,false,50000000000000,40000000000000,0,0

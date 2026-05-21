@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>모의투자 봇 대시보드</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>모의투자 봇 대시보드</h1>
+      <p id="updated-at">상태를 불러오는 중입니다.</p>
+    </div>
+    <div class="mode">
+      <span id="safe-mode">SAFE_MODE</span>
+      <span id="kis-env">paper</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="metrics" id="account-cards"></section>
+
+    <section class="panel">
+      <h2>보유 종목</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>종목코드</th>
+              <th>종목명</th>
+              <th>보유수량</th>
+              <th>평균단가</th>
+              <th>현재가</th>
+              <th>평가손익</th>
+              <th>수익률</th>
+            </tr>
+          </thead>
+          <tbody id="holdings-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>전략 상태</h2>
+        <div id="strategy-status" class="status-list"></div>
+      </div>
+      <div class="panel">
+        <h2>오늘 주문 내역</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>시간</th><th>종목</th><th>매수/매도</th><th>수량</th><th>가격</th><th>상태</th></tr>
+            </thead>
+            <tbody id="orders-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>후보 종목</h2>
+      <div id="candidates" class="candidate-list"></div>
+    </section>
+
+    <section class="panel">
+      <h2>최근 로그</h2>
+      <div id="logs" class="log-list"></div>
+    </section>
+  </main>
+
+  <script>
+    const fmt = new Intl.NumberFormat("ko-KR");
+
+    function money(value) {
+      return `${fmt.format(Math.round(Number(value || 0)))}원`;
+    }
+
+    function pct(value) {
+      return `${Number(value || 0).toFixed(2)}%`;
+    }
+
+    function renderCards(account, safeMode) {
+      const cards = [
+        ["예수금", money(account.cash)],
+        ["총 평가금액", money(account.total_value)],
+        ["총 손익", money(account.total_profit)],
+        ["총 수익률", pct(account.profit_rate)],
+        ["SAFE_MODE", safeMode ? "ON" : "OFF"],
+      ];
+      document.querySelector("#account-cards").innerHTML = cards.map(([label, value]) => `
+        <article class="metric-card">
+          <span>${label}</span>
+          <strong>${value}</strong>
+        </article>
+      `).join("");
+    }
+
+    function renderRows(selector, rows, emptyText, mapper) {
+      document.querySelector(selector).innerHTML = rows.length
+        ? rows.map(mapper).join("")
+        : `<tr><td colspan="7" class="empty">${emptyText}</td></tr>`;
+    }
+
+    function render(data) {
+      document.querySelector("#updated-at").textContent = `마지막 갱신: ${data.generated_at}`;
+      document.querySelector("#safe-mode").textContent = `SAFE_MODE ${data.safe_mode ? "ON" : "OFF"}`;
+      document.querySelector("#kis-env").textContent = `KIS_ENV ${data.kis_env}`;
+      renderCards(data.account, data.safe_mode);
+
+      renderRows("#holdings-body", data.holdings, "보유 종목이 없습니다.", item => `
+        <tr>
+          <td>${item.symbol}</td>
+          <td>${item.name || ""}</td>
+          <td>${fmt.format(item.quantity)}</td>
+          <td>${money(item.avg_price)}</td>
+          <td>${money(item.current_price)}</td>
+          <td class="${item.profit >= 0 ? "pos" : "neg"}">${money(item.profit)}</td>
+          <td class="${item.profit_rate >= 0 ? "pos" : "neg"}">${pct(item.profit_rate)}</td>
+        </tr>
+      `);
+
+      renderRows("#orders-body", data.orders_today, "오늘 주문 내역이 없습니다.", item => `
+        <tr>
+          <td>${item.time || ""}</td>
+          <td>${item.symbol}</td>
+          <td>${item.side}</td>
+          <td>${fmt.format(item.quantity)}</td>
+          <td>${money(item.price)}</td>
+          <td>${item.status}</td>
+        </tr>
+      `);
+
+      document.querySelector("#strategy-status").innerHTML = `
+        <div><span>ma_cross_strategy</span><strong>${data.strategy.ma_cross_enabled ? "ON" : "OFF"}</strong></div>
+        <div><span>일일 주문 횟수</span><strong>${data.strategy.orders_today} / ${data.strategy.daily_max_orders}</strong></div>
+        <div><span>일일 손실 제한</span><strong>${(data.strategy.daily_loss_limit * 100).toFixed(2)}%</strong></div>
+        <div><span>마지막 스캔</span><strong>${data.strategy.last_scan_at || "없음"}</strong></div>
+      `;
+
+      document.querySelector("#candidates").innerHTML = data.candidates.length
+        ? data.candidates.map(item => `
+          <article class="candidate">
+            <div>
+              <strong>${item.symbol} ${item.name}</strong>
+              <span>score ${item.score} · ${item.category} · 신호 ${item.signal}</span>
+            </div>
+            <p>${item.reasons.slice(0, 3).join(" / ") || "선정 이유 없음"}</p>
+          </article>
+        `).join("")
+        : `<p class="empty">후보 종목이 없습니다. 텔레그램에서 /scan을 실행하세요.</p>`;
+
+      document.querySelector("#logs").innerHTML = data.logs.length
+        ? data.logs.map(item => `
+          <article class="log">
+            <time>${item.created_at}</time>
+            <strong>${item.event_type}</strong>
+            <span>${item.message}</span>
+          </article>
+        `).join("")
+        : `<p class="empty">최근 로그가 없습니다.</p>`;
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        render(await res.json());
+      } catch (err) {
+        document.querySelector("#updated-at").textContent = `갱신 실패: ${err}`;
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
