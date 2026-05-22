@@ -12,11 +12,11 @@ from kis_api import KISClient
 
 
 MIN_PRICE = 1_000
-MIN_MARKET_CAP = 100_000_000_000
-MIN_AVG_TRADING_VALUE20 = 3_000_000_000
+MIN_MARKET_CAP = 50_000_000_000
+MIN_AVG_TRADING_VALUE20 = 1_000_000_000
 MIN_AVG_VOLUME20 = 10_000
-CANDIDATE_SCORE = 60
-STRONG_CANDIDATE_SCORE = 75
+CANDIDATE_SCORE = 50
+STRONG_CANDIDATE_SCORE = 65
 
 
 @dataclass(frozen=True)
@@ -117,11 +117,11 @@ class StockScreener:
         if price < MIN_PRICE:
             excludes.append("현재가 1,000원 미만")
         if market_cap and market_cap < MIN_MARKET_CAP:
-            excludes.append("시가총액 1,000억 원 미만")
+            excludes.append("시가총액 500억 원 미만")
         if not market_cap:
             excludes.append("시가총액 확인 불가")
         if metrics["avg_trading_value20"] < MIN_AVG_TRADING_VALUE20:
-            excludes.append("20일 평균 거래대금 30억 원 미만")
+            excludes.append("20일 평균 거래대금 10억 원 미만")
         if metrics["avg_volume20"] < MIN_AVG_VOLUME20:
             excludes.append("20일 평균 거래량 부족")
         if metrics["drop_from_high60"] < -0.30:
@@ -155,7 +155,7 @@ class StockScreener:
             reasons.append(f"RSI 선호 구간: {metrics['rsi14']:.1f}")
         if market_cap >= MIN_MARKET_CAP:
             score += 10
-            reasons.append("시가총액 1,000억 원 이상")
+            reasons.append("시가총액 500억 원 이상")
         if metrics["three_of_five_value_up"]:
             reasons.append("최근 5거래일 중 3일 이상 거래대금 증가")
         if metrics["day_change_rate"] >= 0.15:

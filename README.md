@@ -152,14 +152,14 @@ symbol,name,market,security_type,is_managed,is_halted,market_cap,latest_quarter_
 - 코스피/코스닥 보통주 대상
 - ETF, ETN, 스팩, 우선주, 관리종목, 거래정지 종목 제외
 - 현재가 1,000원 이상
-- 시가총액 1,000억 원 이상
-- 최근 20일 평균 거래대금 30억 원 이상
+- 시가총액 500억 원 이상
+- 최근 20일 평균 거래대금 10억 원 이상
 - 최근 20일 평균 거래량이 너무 적은 종목 제외
 - 최근 60일 신고가 대비 -30% 이상 하락 제외
 - 당일 +20% 이상 급등 제외
 - CSV에 재무 컬럼이 있으면 매출/자본잠식/적자 지속 위험 반영
 
-점수 60점 이상은 `candidate`, 75점 이상은 `strong_candidate`입니다. 자동 신호 알림은 `strong_candidate`만 대상으로 합니다.
+점수 50점 이상은 `candidate`, 65점 이상은 `strong_candidate`입니다. 자동 신호 알림은 `strong_candidate`만 대상으로 합니다.
 
 ## 주문 로그
 
